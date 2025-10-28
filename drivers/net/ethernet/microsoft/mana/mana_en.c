@@ -2053,6 +2053,13 @@ nextpkt:
 
 drop:
 	mana_move_wq_tail(rxq->gdma_rq, rxbuf_oob->wqe_inf.wqe_size_in_bu);
+	
+	if (oob->ppi[i].pkt_len > 0) {
+
+		struct gdma_context *gc = rxq->gdma_rq->gdma_dev->gdma_context;
+		mana_gd_wq_ring_doorbell(gc, rxq->gdma_rq);
+
+	}
 
 	mana_post_pkt_rxq(rxq);
 
@@ -2083,11 +2090,6 @@ static void mana_poll_rx_cq(struct mana_cq *cq)
 		mana_process_rx_cqe(rxq, cq, &comp[i]);
 	}
 
-	if (comp_read > 0) {
-		struct gdma_context *gc = rxq->gdma_rq->gdma_dev->gdma_context;
-
-		mana_gd_wq_ring_doorbell(gc, rxq->gdma_rq);
-	}
 
 	if (rxq->xdp_flush)
 		xdp_do_flush();
