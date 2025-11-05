@@ -2037,8 +2037,11 @@ static void mana_process_rx_cqe(struct mana_rxq *rxq, struct mana_cq *cq,
 
 nextpkt:
 	pktlen = oob->ppi[i].pkt_len;
-	if (pktlen == 0)
-		return;
+	if (pktlen == 0) {
+		
+		goto ring_doorbell;
+
+	}
 
 	curr = rxq->buf_index;
 	rxbuf_oob = &rxq->rx_oobs[curr];
@@ -2054,17 +2057,29 @@ nextpkt:
 drop:
 	mana_move_wq_tail(rxq->gdma_rq, rxbuf_oob->wqe_inf.wqe_size_in_bu);
 	
-	if (oob->ppi[i].pkt_len > 0) {
-
-		struct gdma_context *gc = rxq->gdma_rq->gdma_dev->gdma_context;
-		mana_gd_wq_ring_doorbell(gc, rxq->gdma_rq);
-
-	}
 
 	mana_post_pkt_rxq(rxq);
 
-	if (coalesced && (++i < MANA_RXCOMP_OOB_NUM_PPI))
+	if (coalesced && (++i < MANA_RXCOMP_OOB_NUM_PPI)) {
+
 		goto nextpkt;
+
+	} 
+		
+
+ring_doorbell: 
+	
+	//insert truth table here	
+	if (i == 0 && pktlen == 0) {
+
+		return;
+	
+	}
+
+	struct gdma_context *gc = rxq->gdma_rq->gdma_dev->gdma_context;
+	mana_gd_wq_ring_doorbell(gc, rxq->gdma_rq);
+
+	}
 }
 
 static void mana_poll_rx_cq(struct mana_cq *cq)
